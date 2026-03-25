@@ -12,15 +12,30 @@ import (
 )
 
 func main() {
-	inputZip := flag.String("input", "", "Input zip file containing MP3s (required)")
-	bitrate := flag.String("bitrate", "128k", "Output audio bitrate (e.g., 128k, 64k, 256k)")
-	outputDir := flag.String("output", ".", "Base output directory")
+	var inputZip string
+	flag.StringVar(&inputZip, "input", "", "Input zip file containing MP3s (required)")
+	flag.StringVar(&inputZip, "i", "", "Shorthand for -input")
+	var bitrate string
+	flag.StringVar(&bitrate, "bitrate", "128k", "Output audio bitrate (e.g., 128k, 64k, 256k)")
+	flag.StringVar(&bitrate, "b", "128k", "Shorthand for -bitrate")
+	var outputDir string
+	flag.StringVar(&outputDir, "output", ".", "Base output directory")
+	flag.StringVar(&outputDir, "o", ".", "Shorthand for -output")
+	var authorOverride string
+	flag.StringVar(&authorOverride, "author", "", "Override the author name from metadata")
+	flag.StringVar(&authorOverride, "a", "", "Shorthand for -author")
+	var titleOverride string
+	flag.StringVar(&titleOverride, "title", "", "Override the book title from metadata")
+	flag.StringVar(&titleOverride, "t", "", "Shorthand for -title")
+	var skip000 bool
+	flag.BoolVar(&skip000, "skip000", true, "Skip 000.mp3 (intro file) if present in the archive")
+	flag.BoolVar(&skip000, "s", true, "Shorthand for -skip000")
 	var verbose bool
 	flag.BoolVar(&verbose, "verbose", false, "Print concat list, metadata and ffmpeg command; ask for confirmation")
 	flag.BoolVar(&verbose, "v", false, "Shorthand for -verbose")
 	flag.Parse()
 
-	if *inputZip == "" {
+	if inputZip == "" {
 		fmt.Fprintln(os.Stderr, "Error: -input flag is required")
 		flag.Usage()
 		os.Exit(1)
@@ -40,7 +55,7 @@ func main() {
 	// run() contains all logic that may fail after tmpDir is created.
 	// We call os.RemoveAll explicitly so it always runs even when the
 	// program exits via os.Exit inside log.Fatal.
-	code := run(*inputZip, *bitrate, *outputDir, verbose, tmpDir)
+	code := run(inputZip, bitrate, outputDir, authorOverride, titleOverride, skip000, verbose, tmpDir)
 
 	if err := os.RemoveAll(tmpDir); err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: failed to remove temp dir %s: %v\n", tmpDir, err)
@@ -52,10 +67,10 @@ func main() {
 // run executes the full conversion pipeline and returns 0 on success or 1 on
 // failure.  It never calls os.Exit itself so that main() can always clean up
 // the temporary directory before exiting.
-func run(inputZip, bitrate, outputDir string, verbose bool, tmpDir string) int {
+func run(inputZip, bitrate, outputDir, authorOverride, titleOverride string, skip000, verbose bool, tmpDir string) int {
 	// Extract MP3 files from the zip in sorted order.
 	fmt.Printf("Extracting MP3s from %s...\n", inputZip)
-	mp3Files, err := extractMP3sFromZip(inputZip, tmpDir)
+	mp3Files, err := extractMP3sFromZip(inputZip, tmpDir, skip000)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: failed to extract MP3s: %v\n", err)
 		return 1
@@ -76,6 +91,14 @@ func run(inputZip, bitrate, outputDir string, verbose bool, tmpDir string) int {
 
 	// Extract embedded cover art (best-effort; absence is not fatal).
 	coverFile, _ := extractCoverArt(mp3Files[0], tmpDir)
+
+	// Apply CLI overrides for author and title.
+	if authorOverride != "" {
+		meta.Author = authorOverride
+	}
+	if titleOverride != "" {
+		meta.Title = titleOverride
+	}
 
 	// Build the chapter list (one chapter per MP3).
 	chapters, totalDuration, err := buildChapters(mp3Files)
