@@ -12,9 +12,12 @@ import (
 	"unicode"
 )
 
+const introFileName = "000.mp3"
+
 // extractMP3sFromZip extracts every .mp3 file from zipPath into tmpDir and
-// returns the extracted paths in natural sort order.
-func extractMP3sFromZip(zipPath, tmpDir string) ([]string, error) {
+// returns the extracted paths in natural sort order.  When skip000 is true,
+// any file whose base name is "000.mp3" (case-insensitive) is skipped.
+func extractMP3sFromZip(zipPath, tmpDir string, skip000 bool) ([]string, error) {
 	r, err := zip.OpenReader(zipPath)
 	if err != nil {
 		return nil, fmt.Errorf("opening zip %q: %w", zipPath, err)
@@ -28,6 +31,9 @@ func extractMP3sFromZip(zipPath, tmpDir string) ([]string, error) {
 			continue
 		}
 		if !strings.EqualFold(filepath.Ext(f.Name), ".mp3") {
+			continue
+		}
+		if skip000 && strings.EqualFold(filepath.Base(f.Name), introFileName) {
 			continue
 		}
 

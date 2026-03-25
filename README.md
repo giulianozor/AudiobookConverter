@@ -22,16 +22,21 @@ go build -o audiobookconverter .
 audiobookconverter -input <file.zip> [flags]
 ```
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `-input` | *(required)* | Path to the ZIP file containing MP3s |
-| `-bitrate` | `128k` | Output AAC bitrate (e.g. `64k`, `128k`, `256k`) |
-| `-output` | `.` | Base output directory |
+| Flag | Short | Default | Description |
+|------|-------|---------|-------------|
+| `-input` | `-i` | *(required)* | Path to the ZIP file containing MP3s |
+| `-bitrate` | `-b` | `128k` | Output AAC bitrate (e.g. `64k`, `128k`, `256k`) |
+| `-output` | `-o` | `.` | Base output directory |
+| `-author` | `-a` | *(from tags)* | Override the author name from ID3 metadata |
+| `-title` | `-t` | *(from tags)* | Override the book title from ID3 metadata |
+| `-skip000` | `-s` | `true` | Skip `000.mp3` if present in the archive |
+| `-verbose` | `-v` | `false` | Print concat list, metadata and ffmpeg command; ask for confirmation |
 
 ### Example
 
 ```bash
-audiobookconverter -input "my_audiobook.zip" -bitrate 64k -output ~/Audiobooks
+audiobookconverter -i "my_audiobook.zip" -b 64k -o ~/Audiobooks
+audiobookconverter -input "my_audiobook.zip" -bitrate 64k -output ~/Audiobooks -author "Jane Doe" -title "My Book"
 ```
 
 The tool will:
