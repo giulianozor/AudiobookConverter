@@ -45,7 +45,7 @@ The tool will:
 2. Read book metadata (author, title, cover art) from the first MP3's ID3 tags.
 3. Build one chapter per MP3 (using each track's `title` tag or filename).
 4. Encode everything to AAC at the specified bitrate and mux into an M4B container.
-5. Save the result to `<output>/<author>/<title>.m4b`.
+5. Save the result to `<output>/<author>/<title>/<title>.m4b`.
 
 ### Progress output
 
@@ -66,7 +66,8 @@ Ch 3/15 "The First Battle"        | Pos: 01:23:45/12:34:56 (11.1%) | Speed: 2.50
 ```
 <output>/
 └── <Author Name>/
-    └── <Book Title>.m4b
+    └── <Book Title>/
+        └── <Book Title>.m4b
 ```
 
 Characters that are invalid in file/directory names (`/ \ : * ? " < > |`) are
