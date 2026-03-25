@@ -7,8 +7,10 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 func main() {
@@ -52,10 +54,27 @@ func main() {
 		log.Fatalf("Failed to create temp dir: %v", err)
 	}
 
+	// Intercept Ctrl-C (SIGINT), SIGTERM, and SIGHUP so the temporary
+	// directory is always removed even when the user aborts early.
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	go func() {
+		<-sigChan
+		fmt.Fprintln(os.Stderr, "\nInterrupted – cleaning up temporary files…")
+		if err := os.RemoveAll(tmpDir); err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: failed to remove temp dir %s: %v\n", tmpDir, err)
+		}
+		os.Exit(1)
+	}()
+
 	// run() contains all logic that may fail after tmpDir is created.
 	// We call os.RemoveAll explicitly so it always runs even when the
 	// program exits via os.Exit inside log.Fatal.
 	code := run(inputZip, bitrate, outputDir, authorOverride, titleOverride, skip000, verbose, tmpDir)
+
+	// Stop signal handling before the normal cleanup so the goroutine does
+	// not race with the removal below.
+	signal.Stop(sigChan)
 
 	if err := os.RemoveAll(tmpDir); err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: failed to remove temp dir %s: %v\n", tmpDir, err)
