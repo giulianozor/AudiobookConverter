@@ -16,8 +16,10 @@ import (
 // convertToM4B orchestrates the full conversion pipeline:
 //  1. Write an ffconcat list file.
 //  2. Write an ffmetadata file with book tags and chapter markers.
-//  3. Invoke ffmpeg, streaming progress to the terminal.
-func convertToM4B(mp3Files []string, chapters []Chapter, meta *BookMetadata, coverFile string, totalDuration float64, outputPath, bitrate, tmpDir string) error {
+//  3. In verbose mode, display both files and the ffmpeg command, then
+//     ask the user to confirm before proceeding.
+//  4. Invoke ffmpeg, streaming progress to the terminal.
+func convertToM4B(mp3Files []string, chapters []Chapter, meta *BookMetadata, coverFile string, totalDuration float64, outputPath, bitrate, tmpDir string, verbose bool) error {
 	concatFile := filepath.Join(tmpDir, "concat.txt")
 	if err := writeConcatFile(concatFile, mp3Files); err != nil {
 		return fmt.Errorf("writing concat file: %w", err)
@@ -29,6 +31,17 @@ func convertToM4B(mp3Files []string, chapters []Chapter, meta *BookMetadata, cov
 	}
 
 	args := buildFFmpegArgs(concatFile, coverFile, metaFile, bitrate, outputPath)
+
+	if verbose {
+		if err := printVerboseInfo(concatFile, metaFile, args); err != nil {
+			return err
+		}
+		if !askConfirmation("Proceed with conversion?") {
+			return fmt.Errorf("conversion cancelled by user")
+		}
+		fmt.Println()
+	}
+
 	return runFFmpegWithProgress(args, chapters, totalDuration)
 }
 
@@ -290,4 +303,51 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n-1] + "…"
+}
+
+// printVerboseInfo prints the contents of the concat and ffmetadata files and
+// the full ffmpeg command that will be executed.
+func printVerboseInfo(concatFile, metaFile string, args []string) error {
+	separator := strings.Repeat("─", 60)
+
+	// --- Concat file ---
+	fmt.Println(separator)
+	fmt.Println("Concat file list:")
+	fmt.Println(separator)
+	if err := printFileContents(concatFile); err != nil {
+		return fmt.Errorf("reading concat file: %w", err)
+	}
+
+	// --- FFmetadata file ---
+	fmt.Println(separator)
+	fmt.Println("FFmetadata:")
+	fmt.Println(separator)
+	if err := printFileContents(metaFile); err != nil {
+		return fmt.Errorf("reading metadata file: %w", err)
+	}
+
+	// --- FFmpeg command ---
+	fmt.Println(separator)
+	fmt.Println("FFmpeg command:")
+	fmt.Println(separator)
+	parts := make([]string, 0, len(args)+1)
+	parts = append(parts, "ffmpeg")
+	parts = append(parts, args...)
+	fmt.Println("  " + strings.Join(parts, " "))
+	fmt.Println(separator)
+	fmt.Println()
+	return nil
+}
+
+// printFileContents reads a file and writes its contents to stdout.
+func printFileContents(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	fmt.Print(string(data))
+	if len(data) > 0 && data[len(data)-1] != '\n' {
+		fmt.Println()
+	}
+	return nil
 }

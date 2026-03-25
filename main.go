@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"log"
@@ -14,6 +15,9 @@ func main() {
 	inputZip := flag.String("input", "", "Input zip file containing MP3s (required)")
 	bitrate := flag.String("bitrate", "128k", "Output audio bitrate (e.g., 128k, 64k, 256k)")
 	outputDir := flag.String("output", ".", "Base output directory")
+	var verbose bool
+	flag.BoolVar(&verbose, "verbose", false, "Print concat list, metadata and ffmpeg command; ask for confirmation")
+	flag.BoolVar(&verbose, "v", false, "Shorthand for -verbose")
 	flag.Parse()
 
 	if *inputZip == "" {
@@ -32,16 +36,33 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to create temp dir: %v", err)
 	}
-	defer os.RemoveAll(tmpDir)
 
+	// run() contains all logic that may fail after tmpDir is created.
+	// We call os.RemoveAll explicitly so it always runs even when the
+	// program exits via os.Exit inside log.Fatal.
+	code := run(*inputZip, *bitrate, *outputDir, verbose, tmpDir)
+
+	if err := os.RemoveAll(tmpDir); err != nil {
+		fmt.Fprintf(os.Stderr, "Warning: failed to remove temp dir %s: %v\n", tmpDir, err)
+	}
+
+	os.Exit(code)
+}
+
+// run executes the full conversion pipeline and returns 0 on success or 1 on
+// failure.  It never calls os.Exit itself so that main() can always clean up
+// the temporary directory before exiting.
+func run(inputZip, bitrate, outputDir string, verbose bool, tmpDir string) int {
 	// Extract MP3 files from the zip in sorted order.
-	fmt.Printf("Extracting MP3s from %s...\n", *inputZip)
-	mp3Files, err := extractMP3sFromZip(*inputZip, tmpDir)
+	fmt.Printf("Extracting MP3s from %s...\n", inputZip)
+	mp3Files, err := extractMP3sFromZip(inputZip, tmpDir)
 	if err != nil {
-		log.Fatalf("Failed to extract MP3s: %v", err)
+		fmt.Fprintf(os.Stderr, "Error: failed to extract MP3s: %v\n", err)
+		return 1
 	}
 	if len(mp3Files) == 0 {
-		log.Fatal("No MP3 files found in the zip archive")
+		fmt.Fprintln(os.Stderr, "Error: no MP3 files found in the zip archive")
+		return 1
 	}
 	fmt.Printf("Found %d MP3 file(s)\n", len(mp3Files))
 
@@ -49,7 +70,8 @@ func main() {
 	fmt.Println("Reading metadata...")
 	meta, err := getBookMetadata(mp3Files[0])
 	if err != nil {
-		log.Fatalf("Failed to read metadata: %v", err)
+		fmt.Fprintf(os.Stderr, "Error: failed to read metadata: %v\n", err)
+		return 1
 	}
 
 	// Extract embedded cover art (best-effort; absence is not fatal).
@@ -58,7 +80,8 @@ func main() {
 	// Build the chapter list (one chapter per MP3).
 	chapters, totalDuration, err := buildChapters(mp3Files)
 	if err != nil {
-		log.Fatalf("Failed to build chapter info: %v", err)
+		fmt.Fprintf(os.Stderr, "Error: failed to build chapter info: %v\n", err)
+		return 1
 	}
 
 	fmt.Printf("Title:    %s\n", meta.Title)
@@ -76,18 +99,21 @@ func main() {
 		title = "Unknown_Title"
 	}
 
-	outPath := filepath.Join(*outputDir, author, title+".m4b")
+	outPath := filepath.Join(outputDir, author, title+".m4b")
 	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
-		log.Fatalf("Failed to create output directory: %v", err)
+		fmt.Fprintf(os.Stderr, "Error: failed to create output directory: %v\n", err)
+		return 1
 	}
 	fmt.Printf("Output:   %s\n\n", outPath)
 
 	// Run the conversion.
-	if err := convertToM4B(mp3Files, chapters, meta, coverFile, totalDuration, outPath, *bitrate, tmpDir); err != nil {
-		log.Fatalf("Conversion failed: %v", err)
+	if err := convertToM4B(mp3Files, chapters, meta, coverFile, totalDuration, outPath, bitrate, tmpDir, verbose); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: conversion failed: %v\n", err)
+		return 1
 	}
 
 	fmt.Printf("\nConversion complete: %s\n", outPath)
+	return 0
 }
 
 // checkDependencies verifies that ffmpeg and ffprobe are on PATH.
@@ -126,4 +152,16 @@ func formatDuration(secs float64) string {
 	m := (total % 3600) / 60
 	s := total % 60
 	return fmt.Sprintf("%02d:%02d:%02d", h, m, s)
+}
+
+// askConfirmation prints a yes/no prompt and returns true only when the user
+// types "y" or "yes" (case-insensitive).
+func askConfirmation(prompt string) bool {
+	fmt.Printf("%s [y/N] ", prompt)
+	scanner := bufio.NewScanner(os.Stdin)
+	if scanner.Scan() {
+		answer := strings.TrimSpace(strings.ToLower(scanner.Text()))
+		return answer == "y" || answer == "yes"
+	}
+	return false
 }
