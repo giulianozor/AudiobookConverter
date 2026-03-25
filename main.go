@@ -131,7 +131,7 @@ func run(inputZip, bitrate, outputDir, authorOverride, titleOverride string, ski
 	fmt.Printf("Chapters: %d\n", len(chapters))
 	fmt.Printf("Duration: %s\n", formatDuration(totalDuration))
 
-	// Determine output path: <outputDir>/<author>/<title>.m4b
+	// Determine output path: <outputDir>/<author>/<title>/<title>.m4b
 	author := sanitizePath(meta.Author)
 	title := sanitizePath(meta.Title)
 	if author == "" {
@@ -141,7 +141,7 @@ func run(inputZip, bitrate, outputDir, authorOverride, titleOverride string, ski
 		title = "Unknown_Title"
 	}
 
-	outPath := filepath.Join(outputDir, author, title+".m4b")
+	outPath := filepath.Join(outputDir, author, title, title+".m4b")
 	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: failed to create output directory: %v\n", err)
 		return 1
