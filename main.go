@@ -30,7 +30,7 @@ func main() {
 	flag.StringVar(&titleOverride, "title", "", "Override the book title from metadata")
 	flag.StringVar(&titleOverride, "t", "", "Shorthand for -title")
 	var skip000 bool
-	flag.BoolVar(&skip000, "skip000", true, "Skip 000.mp3 (intro file) if present in the archive")
+	flag.BoolVar(&skip000, "skip000", true, "Skip 000.mp3 (intro file) and *CILP.mp3 if present in the archive")
 	flag.BoolVar(&skip000, "s", true, "Shorthand for -skip000")
 	var verbose bool
 	flag.BoolVar(&verbose, "verbose", false, "Print concat list, metadata and ffmpeg command; ask for confirmation")

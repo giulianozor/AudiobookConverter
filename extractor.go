@@ -17,12 +17,12 @@ import (
 
 const (
 	introFileName = "000.mp3"
-	cilpSuffix    = "_cilp.mp3"
+	cilpSuffix    = "cilp.mp3"
 )
 
 // shouldSkipMP3 reports whether the file with the given base name should be
 // ignored. When skip000 is true, both "000.mp3" and files matching
-// "*_CILP.mp3" (case-insensitive) are skipped.
+// "*CILP.mp3" (case-insensitive) are skipped.
 func shouldSkipMP3(base string, skip000 bool) bool {
 	if !skip000 {
 		return false
@@ -33,7 +33,7 @@ func shouldSkipMP3(base string, skip000 bool) bool {
 
 // extractMP3sFromZip extracts every .mp3 file from zipPath into tmpDir and
 // returns the extracted paths in natural sort order.  When skip000 is true,
-// any file whose base name is "000.mp3" or matches "*_CILP.mp3"
+// any file whose base name is "000.mp3" or matches "*CILP.mp3"
 // (case-insensitive) is skipped.
 func extractMP3sFromZip(zipPath, tmpDir string, skip000 bool) ([]string, error) {
 	r, err := zip.OpenReader(zipPath)
@@ -185,7 +185,7 @@ func extractMP3sFromRar(archivePath, tmpDir string, skip000 bool) ([]string, err
 
 // collectMP3sFromDir walks dirPath, collects all .mp3 files in natural sort
 // order, and returns their absolute paths. When skip000 is true, any file
-// whose base name is "000.mp3" or matches "*_CILP.mp3" (case-insensitive)
+// whose base name is "000.mp3" or matches "*CILP.mp3" (case-insensitive)
 // is skipped.
 func collectMP3sFromDir(dirPath string, skip000 bool) ([]string, error) {
 	var mp3Paths []string
