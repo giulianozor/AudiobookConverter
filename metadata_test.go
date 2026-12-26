@@ -29,6 +29,28 @@ func TestParseDuration(t *testing.T) {
 	}
 }
 
+func TestIsUsableCoverStream(t *testing.T) {
+	tests := []struct {
+		name   string
+		stream ffprobeStream
+		want   bool
+	}{
+		{"jpeg cover", ffprobeStream{CodecType: "video", CodecName: "mjpeg"}, true},
+		{"png cover", ffprobeStream{CodecType: "video", CodecName: "png"}, true},
+		{"gif cover ignored", ffprobeStream{CodecType: "video", CodecName: "gif"}, false},
+		{"gif cover ignored case-insensitively", ffprobeStream{CodecType: "video", CodecName: "GIF"}, false},
+		{"audio stream", ffprobeStream{CodecType: "audio", CodecName: "mp3"}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isUsableCoverStream(tt.stream); got != tt.want {
+				t.Errorf("isUsableCoverStream(%+v) = %v, want %v", tt.stream, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestTagValue(t *testing.T) {
 	tags := map[string]string{
 		"album_artist": "Test Artist",

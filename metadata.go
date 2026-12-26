@@ -148,6 +148,15 @@ func buildChapters(mp3Files []string) ([]Chapter, float64, error) {
 	return chapters, cursor, nil
 }
 
+// isUsableCoverStream reports whether an ffprobe stream can be used as cover
+// art. GIF cover images are ignored because they cannot be muxed into M4B.
+func isUsableCoverStream(s ffprobeStream) bool {
+	if s.CodecType != "video" {
+		return false
+	}
+	return !strings.EqualFold(s.CodecName, "gif")
+}
+
 // extractCoverArt tries to save the embedded cover image from mp3File to
 // tmpDir/cover.jpg (or .png).  Returns the path on success, "" on failure.
 // This is best-effort: all errors are silently ignored.
@@ -159,7 +168,7 @@ func extractCoverArt(mp3File, tmpDir string) string {
 
 	hasCover := false
 	for _, s := range probe.Streams {
-		if s.CodecType == "video" {
+		if isUsableCoverStream(s) {
 			hasCover = true
 			break
 		}
