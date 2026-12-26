@@ -30,7 +30,7 @@ audiobookconverter -input <file.zip> [flags]
 | `-output` | `-o` | `.` | Base output directory |
 | `-author` | `-a` | *(from tags)* | Override the author name from ID3 metadata |
 | `-title` | `-t` | *(from tags)* | Override the book title from ID3 metadata |
-| `-skip000` | `-s` | `true` | Skip `000.mp3` if present in the archive |
+| `-skip000` | `-s` | `true` | Skip `000.mp3` and `*_CILP.mp3` files if present in the archive |
 | `-verbose` | `-v` | `false` | Print concat list, metadata and ffmpeg command; ask for confirmation |
 
 ### Example

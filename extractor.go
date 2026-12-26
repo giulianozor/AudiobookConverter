@@ -15,11 +15,26 @@ import (
 	"github.com/nwaples/rardecode"
 )
 
-const introFileName = "000.mp3"
+const (
+	introFileName = "000.mp3"
+	cilpSuffix    = "_cilp.mp3"
+)
+
+// shouldSkipMP3 reports whether the file with the given base name should be
+// ignored. When skip000 is true, both "000.mp3" and files matching
+// "*_CILP.mp3" (case-insensitive) are skipped.
+func shouldSkipMP3(base string, skip000 bool) bool {
+	if !skip000 {
+		return false
+	}
+	lower := strings.ToLower(base)
+	return lower == introFileName || strings.HasSuffix(lower, cilpSuffix)
+}
 
 // extractMP3sFromZip extracts every .mp3 file from zipPath into tmpDir and
 // returns the extracted paths in natural sort order.  When skip000 is true,
-// any file whose base name is "000.mp3" (case-insensitive) is skipped.
+// any file whose base name is "000.mp3" or matches "*_CILP.mp3"
+// (case-insensitive) is skipped.
 func extractMP3sFromZip(zipPath, tmpDir string, skip000 bool) ([]string, error) {
 	r, err := zip.OpenReader(zipPath)
 	if err != nil {
@@ -36,7 +51,7 @@ func extractMP3sFromZip(zipPath, tmpDir string, skip000 bool) ([]string, error) 
 		if !strings.EqualFold(filepath.Ext(f.Name), ".mp3") {
 			continue
 		}
-		if skip000 && strings.EqualFold(filepath.Base(f.Name), introFileName) {
+		if shouldSkipMP3(filepath.Base(f.Name), skip000) {
 			continue
 		}
 
@@ -78,7 +93,7 @@ func extractMP3sFrom7z(archivePath, tmpDir string, skip000 bool) ([]string, erro
 		if !strings.EqualFold(filepath.Ext(f.Name), ".mp3") {
 			continue
 		}
-		if skip000 && strings.EqualFold(filepath.Base(f.Name), introFileName) {
+		if shouldSkipMP3(filepath.Base(f.Name), skip000) {
 			continue
 		}
 
@@ -139,7 +154,7 @@ func extractMP3sFromRar(archivePath, tmpDir string, skip000 bool) ([]string, err
 		if !strings.EqualFold(filepath.Ext(hdr.Name), ".mp3") {
 			continue
 		}
-		if skip000 && strings.EqualFold(filepath.Base(hdr.Name), introFileName) {
+		if shouldSkipMP3(filepath.Base(hdr.Name), skip000) {
 			continue
 		}
 
@@ -170,7 +185,8 @@ func extractMP3sFromRar(archivePath, tmpDir string, skip000 bool) ([]string, err
 
 // collectMP3sFromDir walks dirPath, collects all .mp3 files in natural sort
 // order, and returns their absolute paths. When skip000 is true, any file
-// whose base name is "000.mp3" (case-insensitive) is skipped.
+// whose base name is "000.mp3" or matches "*_CILP.mp3" (case-insensitive)
+// is skipped.
 func collectMP3sFromDir(dirPath string, skip000 bool) ([]string, error) {
 	var mp3Paths []string
 
@@ -184,7 +200,7 @@ func collectMP3sFromDir(dirPath string, skip000 bool) ([]string, error) {
 		if !strings.EqualFold(filepath.Ext(path), ".mp3") {
 			return nil
 		}
-		if skip000 && strings.EqualFold(filepath.Base(path), introFileName) {
+		if shouldSkipMP3(filepath.Base(path), skip000) {
 			return nil
 		}
 		mp3Paths = append(mp3Paths, path)

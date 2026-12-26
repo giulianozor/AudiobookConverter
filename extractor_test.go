@@ -4,6 +4,27 @@ import (
 	"testing"
 )
 
+func TestShouldSkipMP3(t *testing.T) {
+	tests := []struct {
+		base    string
+		skip000 bool
+		want    bool
+	}{
+		{"000.mp3", true, true},
+		{"000.MP3", true, true},
+		{"foo_CILP.mp3", true, true},
+		{"foo_cilp.MP3", true, true},
+		{"foo.mp3", true, false},
+		{"000.mp3", false, false},
+		{"foo_CILP.mp3", false, false},
+	}
+	for _, tt := range tests {
+		if got := shouldSkipMP3(tt.base, tt.skip000); got != tt.want {
+			t.Errorf("shouldSkipMP3(%q, %v) = %v, want %v", tt.base, tt.skip000, got, tt.want)
+		}
+	}
+}
+
 func TestNaturalLess(t *testing.T) {
 	tests := []struct {
 		name string
