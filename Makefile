@@ -22,8 +22,8 @@ clean:
 	rm -f $(BINARY)
 
 install: build
-	install -d $(DESTDIR)$(PREFIX)/bin
-	install -m 0755 $(BINARY) $(DESTDIR)$(PREFIX)/bin/$(BINARY)
+	sudo install -d $(DESTDIR)$(PREFIX)/bin
+	sudo install -m 0755 $(BINARY) $(DESTDIR)$(PREFIX)/bin/$(BINARY)
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/$(BINARY)
